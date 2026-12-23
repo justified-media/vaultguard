@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Logo } from "@/components/Logo";
-import { supabase } from "@/lib/supabase";
+import { createClient } from "@/lib/supabase-browser";
+
+const supabase = createClient();
 
 export default function AuthCallbackPage() {
   const router = useRouter();

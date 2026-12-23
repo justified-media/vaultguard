@@ -4,7 +4,9 @@ import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Eye, EyeOff } from "lucide-react";
 import { Logo } from "@/components/Logo";
-import { supabase } from "@/lib/supabase";
+import { createClient } from "@/lib/supabase-browser";
+
+const supabase = createClient();
 
 const steps = ["Personal", "Address", "Account", "Security", "Review"];
 

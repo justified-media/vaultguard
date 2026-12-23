@@ -4,9 +4,13 @@ import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 import { ArrowLeft, Eye, EyeOff, LockKeyhole } from "lucide-react";
 import { Logo } from "@/components/Logo";
-import { supabase } from "@/lib/supabase";
+import { createClient } from "@/lib/supabase-browser";
+import { useRouter } from "next/navigation";
+
+const supabase = createClient();
 
 export default function LoginPage() {
+  const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -28,6 +32,9 @@ export default function LoginPage() {
     }
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     setStatus(error ? error.message : "Signed in successfully.");
+    if (!error) {
+      router.push("/dashboard");
+    }
   }
 
   return (
