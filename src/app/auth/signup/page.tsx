@@ -37,7 +37,9 @@ export default function SignupPage() {
     const { error } = await supabase.auth.signUp({
       email: form.email,
       password: form.password,
-      options: { data: {
+      options: {
+        emailRedirectTo: `${process.env.NEXT_PUBLIC_SITE_URL || window.location.origin}/auth/callback`,
+        data: {
         full_name: form.name, date_of_birth: form.dob, gender: form.gender,
         phone: form.phone, employment_status: form.employment, country: form.country,
         region: form.region, address: form.address, apartment: form.apartment,
