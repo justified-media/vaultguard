@@ -16,8 +16,14 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(false);
   const [status, setStatus] = useState("");
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
+    const rememberedEmail = window.localStorage.getItem("vaultguard_remembered_email");
+    if (rememberedEmail) {
+      setEmail(rememberedEmail);
+      setRemember(true);
+    }
     if (new URLSearchParams(window.location.search).get("verified") === "1") {
       setStatus("Email verified successfully. You can now sign in.");
     }
@@ -26,13 +32,18 @@ export default function LoginPage() {
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setStatus("");
+    setLoading(true);
     if (!supabase) {
       setStatus("Supabase is not configured yet. Add the environment variables to continue.");
+      setLoading(false);
       return;
     }
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     setStatus(error ? error.message : "Signed in successfully.");
+    setLoading(false);
     if (!error) {
+      if (remember) window.localStorage.setItem("vaultguard_remembered_email", email);
+      else window.localStorage.removeItem("vaultguard_remembered_email");
       router.push("/dashboard");
     }
   }
@@ -63,12 +74,14 @@ export default function LoginPage() {
               <input id="email" type="email" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="hello@example.com" className="h-14 w-full rounded-xl border border-slate-200 bg-white px-4 outline-none transition focus:border-[#1a5cff] focus:ring-4 focus:ring-[#1a5cff]/10" />
             </div>
             <div>
-              <div className="mb-2 flex items-center justify-between"><label htmlFor="password" className="text-sm font-bold text-slate-700">Password</label><Link href="#" className="text-sm font-bold text-[#1a5cff]">Forgot password?</Link></div>
+              <div className="mb-2 flex items-center justify-between"><label htmlFor="password" className="text-sm font-bold text-slate-700">Password</label><Link href="/auth/forgot-password" className="text-sm font-bold text-[#1a5cff]">Forgot password?</Link></div>
               <div className="relative"><input id="password" type={showPassword ? "text" : "password"} required value={password} onChange={(event) => setPassword(event.target.value)} placeholder="••••••••" className="h-14 w-full rounded-xl border border-slate-200 bg-white px-4 pr-12 outline-none transition focus:border-[#1a5cff] focus:ring-4 focus:ring-[#1a5cff]/10"/><button type="button" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword(!showPassword)} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400">{showPassword ? <EyeOff size={19}/> : <Eye size={19}/>}</button></div>
             </div>
             <label className="flex items-center gap-3 text-sm text-slate-600"><input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} className="h-4 w-4 accent-[#1a5cff]"/> Remember me</label>
             {status && <p className="rounded-lg bg-blue-50 px-4 py-3 text-sm text-slate-700">{status}</p>}
-            <button type="submit" className="h-14 w-full rounded-xl bg-[#1a5cff] text-sm font-bold text-white transition hover:bg-[#1452df]">Sign in</button>
+            <button type="submit" disabled={loading} className="h-14 w-full rounded-xl bg-[#1a5cff] text-sm font-bold text-white transition hover:bg-[#1452df] disabled:cursor-not-allowed disabled:opacity-50">
+              {loading ? "Signing in..." : "Sign in"}
+            </button>
           </form>
           <p className="mt-7 text-center text-sm text-slate-500">Don't have an account? <Link href="/auth/signup" className="font-bold text-[#1a5cff]">Create one now</Link></p>
         </div>
