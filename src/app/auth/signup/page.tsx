@@ -34,11 +34,14 @@ export default function SignupPage() {
       setStatus("Supabase is not configured yet. Add the environment variables to continue.");
       return;
     }
+    const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://vaultguard-git-main-justified-medias-projects.vercel.app")
+      .replace(/\/$/, "");
+
     const { error } = await supabase.auth.signUp({
       email: form.email,
       password: form.password,
       options: {
-        emailRedirectTo: `${process.env.NEXT_PUBLIC_SITE_URL || window.location.origin}/auth/callback`,
+        emailRedirectTo: `${siteUrl}/auth/callback`,
         data: {
         full_name: form.name, date_of_birth: form.dob, gender: form.gender,
         phone: form.phone, employment_status: form.employment, country: form.country,
