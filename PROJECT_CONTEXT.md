@@ -234,6 +234,8 @@ Financial balance mutations must use the atomic `transfer_funds` RPC with `FOR U
 
 ### 2026-12-25
 
+- Fixed `202612240001_complete_actions.sql`: every PL/pgSQL conditional now closes with `END IF;`; the file had mistakenly used `END;` after `IF` blocks.
 - Added idempotent migration `202612250001_three_default_accounts.sql` to provision checking (USD), business (AED), and savings (ALL) account numbers for new and existing users.
 - Replaced hardcoded sidebar currency badges with links showing each account's live balance and account-name accessible labels.
 - Sidebar account summaries refresh after account creation, deletion, and successful transfers.
+- Made the base schema migration rerunnable by dropping existing named RLS policies before recreating them.

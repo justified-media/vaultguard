@@ -78,11 +78,17 @@ alter table public.cards enable row level security;
 alter table public.loans enable row level security;
 alter table public.beneficiaries enable row level security;
 
+drop policy if exists "Users manage own profile" on public.profiles;
 create policy "Users manage own profile" on public.profiles for all using (auth.uid() = id) with check (auth.uid() = id);
+drop policy if exists "Users manage own accounts" on public.accounts;
 create policy "Users manage own accounts" on public.accounts for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists "Users manage own transactions" on public.transactions;
 create policy "Users manage own transactions" on public.transactions for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists "Users manage own cards" on public.cards;
 create policy "Users manage own cards" on public.cards for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists "Users manage own loans" on public.loans;
 create policy "Users manage own loans" on public.loans for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists "Users manage own beneficiaries" on public.beneficiaries;
 create policy "Users manage own beneficiaries" on public.beneficiaries for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
 create or replace function public.generate_account_number(prefix text)
