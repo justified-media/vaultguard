@@ -242,3 +242,4 @@ Financial balance mutations must use the atomic `transfer_funds` RPC with `FOR U
 - Made the base schema migration rerunnable by dropping existing named RLS policies before recreating them.
 - Accounts screen now surfaces Supabase auth/query errors and distinguishes query failures from a successful empty result; it also warns when USD/AED/ALL defaults are missing and offers reload.
 - Updated Accounts UI diagnostics: Supabase fetch/auth errors now display their message; empty results and missing default currencies have separate guidance and reload actions.
+- Added and committed the shared Toast component required by Accounts and Transactions client pages; its absence caused the Vercel module-resolution failure.
