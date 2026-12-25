@@ -70,6 +70,7 @@ supabase/migrations/
   202612250001_three_default_accounts.sql  Provisioning of three default accounts for new users
   202612260001_authenticated_table_grants.sql  Authenticated table privileges; RLS still filters rows
   202612260001_authenticated_table_grants.sql  Grants authenticated CRUD privileges; RLS still enforces user isolation
+  202612260002_transfer_requests.sql  Transfer beneficiary metadata, RLS and pending transfer request RPC
 vercel.json                    Next.js framework/build configuration
 PROJECT_CONTEXT.md             Living project handoff document
 ```
@@ -161,7 +162,7 @@ The migration creates `public.handle_new_user()` and attaches `on_auth_user_crea
 - An AED business wallet
 - An ALL savings account, provisioned for new users and backfilled for existing users by `202612250001_three_default_accounts.sql`
 
-Run all three SQL migration files in the Supabase SQL Editor in chronological order. The latest migration preserves existing account balances and inserts any missing default currency accounts. Existing accounts must be loaded from Supabase; the dashboard sidebar now shows their live balances instead of static currency badges.
+Run all five SQL migration files in the Supabase SQL Editor in chronological order. The three-default-account migration preserves existing balances and inserts missing default accounts. The transfer-request migration adds beneficiary-linked pending transfer requests and validates available balance without debiting it.
 
 Run `202612260001_authenticated_table_grants.sql` after the table migrations if a signed-in query reports `permission denied for table accounts` or another application table. PostgreSQL table grants are required in addition to RLS; grants permit table operations while RLS continues to limit rows to the authenticated user.
 
@@ -173,6 +174,7 @@ Run `202612260001_authenticated_table_grants.sql` after the table migrations if 
 - `set_card_status(p_card_id, p_status)`
 - `apply_loan(p_destination_account_id, p_amount, p_interest_rate)`
 - `transfer_funds(p_source_account_id, p_destination_account_number, p_amount, p_description)`
+- `request_beneficiary_transfer(p_source_account_id, p_beneficiary_id, p_amount, p_description, p_transfer_type)` validates ownership, active source account, balance after pending reservations, and creates a pending transaction without debiting balances.
 
 Financial balance mutations must use the atomic `transfer_funds` RPC with `FOR UPDATE` locking. Do not update balances directly from the browser.
 
@@ -210,7 +212,7 @@ Financial balance mutations must use the atomic `transfer_funds` RPC with `FOR U
 - `profiles` update APIs and notification actions should be tested against deployed RLS.
 - The dashboard currently contains demo-style/fallback display values in some overview cards; all persistent account balances, cards, loans, and transactions should be sourced from Supabase.
 - No automated test suite is configured yet.
-- Apply and test all three Supabase migrations in the target project before production use; verify trigger, RLS, RPC grants, and starter account backfills.
+- Apply and test all five Supabase migrations in the target project before production use; verify trigger, RLS, grants, RPC functions, and starter account backfills.
 - The dashboard overview's quick-send amount is a UI placeholder and should be replaced with a live selected-account balance before final production use.
 
 ## Workflow Rules
@@ -254,3 +256,10 @@ Financial balance mutations must use the atomic `transfer_funds` RPC with `FOR U
 - Added `202612260001_authenticated_table_grants.sql` to grant authenticated role table privileges required for RLS-governed CRUD; this resolves `permission denied for table accounts` while preserving row isolation policies.
 
 Run the grants migration after the schema migrations if account queries return `permission denied for table accounts`. PostgreSQL table grants are required in addition to RLS policies; grants enable access, while RLS still filters rows by `auth.uid()`.
+
+### 2026-12-26
+
+- Added three-step beneficiary-to-transfer-to-confirmation wizard, with Supabase beneficiary persistence and pending transfer RPC.
+- Added `202612260002_transfer_requests.sql` for transfer columns, RLS, notification support, and atomic pending request creation with balance reservation validation.
+- Updated the living project context documentation with the transfer wizard flow and transaction/beneficiary database migration details.
+- Transfer requests are demo/pending records only; they do not send external payments or debit account balances.

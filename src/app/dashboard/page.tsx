@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Plus, Send, WalletCards } from "lucide-react";
 import { createServerSupabaseClient } from "@/lib/supabase-server";
+import { DashboardQuickSend } from "@/components/DashboardQuickSend";
 
 export default async function DashboardPage() {
   const supabase = await createServerSupabaseClient();
@@ -46,7 +47,7 @@ export default async function DashboardPage() {
 
         <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <div className="flex justify-between"><b>Quick send</b><Link href="/dashboard/transactions" className="text-xs font-bold text-[#7467bd]">View all</Link></div>
-          <div className="mt-6 text-3xl font-bold text-slate-300">$0.00</div><button className="mt-6 inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-3 text-sm font-bold text-[#7467bd]"><Send size={15}/>Transfer</button>
+          <DashboardQuickSend balance={balance} />
         </article>
 
         <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
