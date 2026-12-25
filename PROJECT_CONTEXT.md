@@ -192,6 +192,7 @@ Financial balance mutations must use the atomic `transfer_funds` RPC with `FOR U
 - [x] Interactive card freeze/unfreeze flow, account add/delete flow, loan application flow, transfer flow, transaction search/status filtering, and profile/settings persistence.
 - [x] `202612240001_complete_actions.sql` for notifications, settings columns, card fields, and atomic/action RPC functions.
 - [x] `202612250001_three_default_accounts.sql` for provisioning of three default accounts (USD, AED, ALL) on new user signup
+- [x] Accounts screen now surfaces Supabase auth/query errors and distinguishes query failures from a successful empty result; it also warns when USD/AED/ALL defaults are missing and offers reload.
 
 ## Pending Work and Known Issues
 
@@ -239,3 +240,5 @@ Financial balance mutations must use the atomic `transfer_funds` RPC with `FOR U
 - Replaced hardcoded sidebar currency badges with links showing each account's live balance and account-name accessible labels.
 - Sidebar account summaries refresh after account creation, deletion, and successful transfers.
 - Made the base schema migration rerunnable by dropping existing named RLS policies before recreating them.
+- Accounts screen now surfaces Supabase auth/query errors and distinguishes query failures from a successful empty result; it also warns when USD/AED/ALL defaults are missing and offers reload.
+- Updated Accounts UI diagnostics: Supabase fetch/auth errors now display their message; empty results and missing default currencies have separate guidance and reload actions.
