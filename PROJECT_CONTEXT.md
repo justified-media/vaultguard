@@ -1,6 +1,6 @@
 # VaultGuard Project Context
 
-_Last updated: 2026-12-24_
+_Last updated: 2026-12-25_
 
 ## Project Overview
 
@@ -67,6 +67,7 @@ proxy.ts                       Protects /dashboard and redirects authenticated u
 supabase/migrations/
   202612230001_vaultguard.sql  Base tables, RLS, signup trigger
   202612240001_complete_actions.sql  Notifications, settings columns, RPC functions
+  202612250001_three_default_accounts.sql  Provisioning of three default accounts for new users
 vercel.json                    Next.js framework/build configuration
 PROJECT_CONTEXT.md             Living project handoff document
 ```
@@ -156,9 +157,9 @@ The migration creates `public.handle_new_user()` and attaches `on_auth_user_crea
 - A profile row
 - A USD checking account
 - An AED business wallet
-- Profile metadata from signup fields
+- An ALL savings account, provisioned for new users and backfilled for existing users by `202612250001_three_default_accounts.sql`
 
-Run both SQL migration files in the Supabase SQL Editor in chronological order. Existing users are not automatically retro-provisioned by the trigger; use a one-time backfill if needed.
+Run all three SQL migration files in the Supabase SQL Editor in chronological order. The latest migration preserves existing account balances and inserts any missing default currency accounts. Existing accounts must be loaded from Supabase; the dashboard sidebar now shows their live balances instead of static currency badges.
 
 ### RPC functions
 
@@ -190,6 +191,7 @@ Financial balance mutations must use the atomic `transfer_funds` RPC with `FOR U
 - [x] Remembered-email login behavior, password reset request/update routes, loading states, inline feedback, modals, and toast feedback.
 - [x] Interactive card freeze/unfreeze flow, account add/delete flow, loan application flow, transfer flow, transaction search/status filtering, and profile/settings persistence.
 - [x] `202612240001_complete_actions.sql` for notifications, settings columns, card fields, and atomic/action RPC functions.
+- [x] `202612250001_three_default_accounts.sql` for provisioning of three default accounts (USD, AED, ALL) on new user signup
 
 ## Pending Work and Known Issues
 
@@ -203,7 +205,7 @@ Financial balance mutations must use the atomic `transfer_funds` RPC with `FOR U
 - `profiles` update APIs and notification actions should be tested against deployed RLS.
 - The dashboard currently contains demo-style/fallback display values in some overview cards; all persistent account balances, cards, loans, and transactions should be sourced from Supabase.
 - No automated test suite is configured yet.
-- Run and test both Supabase migrations in the target project before production use; verify trigger, RLS, RPC grants, and starter account backfills.
+- Apply and test all three Supabase migrations in the target project before production use; verify trigger, RLS, RPC grants, and starter account backfills.
 - The dashboard overview's quick-send amount is a UI placeholder and should be replaced with a live selected-account balance before final production use.
 
 ## Workflow Rules
@@ -229,3 +231,9 @@ Financial balance mutations must use the atomic `transfer_funds` RPC with `FOR U
 - Added the complete-actions SQL migration with notifications and RPC functions.
 - Fixed Vercel Next.js framework configuration and cross-platform dependency issues.
 - Established this living project handoff document.
+
+### 2026-12-25
+
+- Added idempotent migration `202612250001_three_default_accounts.sql` to provision checking (USD), business (AED), and savings (ALL) account numbers for new and existing users.
+- Replaced hardcoded sidebar currency badges with links showing each account's live balance and account-name accessible labels.
+- Sidebar account summaries refresh after account creation, deletion, and successful transfers.

@@ -21,9 +21,11 @@ const nav = [
 export function DashboardShell({
   children,
   name = "Account Holder",
+  accounts = [],
 }: {
   children: React.ReactNode;
   name?: string;
+  accounts?: Array<{id:string;name:string;currency:string;available_balance:number|string}>;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -31,6 +33,7 @@ export function DashboardShell({
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notifications, setNotifications] = useState<Array<{id:string;title:string;message:string;read:boolean}>>([]);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [accountBalances, setAccountBalances] = useState(accounts);
 
   async function logout() {
     setLoggingOut(true);
@@ -51,6 +54,27 @@ export function DashboardShell({
         .limit(8);
       setNotifications(data || []);
     });
+  }, []);
+
+  useEffect(() => {
+    const supabase = createClient();
+    let active = true;
+    const loadAccounts = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      const { data } = await supabase
+        .from("accounts")
+        .select("id,name,currency,available_balance")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: true });
+      if (active) setAccountBalances(data || []);
+    };
+    loadAccounts();
+    window.addEventListener("vaultguard:accounts-updated", loadAccounts);
+    return () => {
+      active = false;
+      window.removeEventListener("vaultguard:accounts-updated", loadAccounts);
+    };
   }, []);
 
   return (
@@ -83,9 +107,22 @@ export function DashboardShell({
       <aside className="fixed bottom-0 left-0 top-[68px] z-30 hidden w-[72px] flex-col items-center border-r border-slate-200 bg-white py-5 lg:flex">
         <Link href="/dashboard" className="grid h-10 w-10 place-items-center rounded-lg text-slate-500"><LayoutGrid size={18}/></Link>
         <div className="mt-5 flex flex-col gap-5">
-          <span className="grid h-10 w-10 place-items-center rounded-full border-2 border-[#7f73d9] text-xs font-bold text-[#5d50ad]">US</span>
-          <span className="grid h-10 w-10 place-items-center rounded-full border border-slate-200 text-xs font-bold text-slate-600">AE</span>
-          <Link href="/dashboard/accounts" className="grid h-10 w-10 place-items-center rounded-full border border-slate-200 text-slate-400" aria-label="Add account">+</Link>
+          {accountBalances.slice(0, 3).map((account) => {
+            const symbol = account.currency === "AED" ? "د.إ" : account.currency === "ALL" ? "L" : "$";
+            const amount = new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(Number(account.available_balance) || 0);
+            return (
+              <Link
+                key={account.id}
+                href="/dashboard/accounts"
+                title={`${account.name} balance: ${symbol}${Number(account.available_balance).toFixed(2)} ${account.currency}`}
+                aria-label={`${account.name} balance ${symbol}${Number(account.available_balance).toFixed(2)} ${account.currency}`}
+                className={`grid h-11 w-11 place-items-center rounded-full border text-[10px] font-bold transition ${pathname === "/dashboard/accounts" ? "border-2 border-[#7f73d9] bg-[#091d50] text-white" : "border-slate-200 bg-white text-slate-700 hover:border-[#7f73d9]"}`}
+              >
+                <span>{symbol}{amount}</span>
+              </Link>
+            );
+          })}
+          <Link href="/dashboard/accounts" className="grid h-10 w-10 place-items-center rounded-full border border-dashed border-slate-300 text-slate-400" aria-label="Add account">+</Link>
         </div>
         <button onClick={logout} disabled={loggingOut} className="mt-auto grid h-10 w-10 place-items-center rounded-lg text-red-400 disabled:opacity-50" aria-label="Sign out">{loggingOut ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-red-200 border-t-red-500"/> : <LogOut size={18}/>}</button>
       </aside>

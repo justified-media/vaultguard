@@ -16,5 +16,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
     .eq("id", user.id)
     .maybeSingle();
 
-  return <DashboardShell name={profile?.full_name || user.email?.split("@")[0] || "Account Holder"}>{children}</DashboardShell>;
+  const { data: accounts } = await supabase
+    .from("accounts")
+    .select("id,name,currency,available_balance")
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: true });
+
+  return <DashboardShell name={profile?.full_name || user.email?.split("@")[0] || "Account Holder"} accounts={accounts || []}>{children}</DashboardShell>;
 }
