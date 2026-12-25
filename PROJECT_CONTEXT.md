@@ -1,6 +1,6 @@
 # VaultGuard Project Context
 
-_Last updated: 2026-12-25_
+_Last updated: 2026-12-26_
 
 ## Project Overview
 
@@ -68,6 +68,8 @@ supabase/migrations/
   202612230001_vaultguard.sql  Base tables, RLS, signup trigger
   202612240001_complete_actions.sql  Notifications, settings columns, RPC functions
   202612250001_three_default_accounts.sql  Provisioning of three default accounts for new users
+  202612260001_authenticated_table_grants.sql  Authenticated table privileges; RLS still filters rows
+  202612260001_authenticated_table_grants.sql  Grants authenticated CRUD privileges; RLS still enforces user isolation
 vercel.json                    Next.js framework/build configuration
 PROJECT_CONTEXT.md             Living project handoff document
 ```
@@ -92,7 +94,7 @@ Protected routes:
 - `/dashboard/loans`
 - `/dashboard/settings`
 
-Protection is enforced by `proxy.ts` and `/dashboard/layout.tsx`. Server layouts and pages must call `getUser()`; do not rely only on client-side checks. The dashboard layout currently uses Next.js `instant = false` because it performs request-time authentication and database reads.
+Protection is enforced by `proxy.ts` and the protected dashboard layout. The layout calls `getUser()` on the server and defers the authenticated dashboard subtree to request-time with `connection()` inside Suspense; don't rely on client-only access checks.
 
 ## Supabase Architecture
 
@@ -160,6 +162,8 @@ The migration creates `public.handle_new_user()` and attaches `on_auth_user_crea
 - An ALL savings account, provisioned for new users and backfilled for existing users by `202612250001_three_default_accounts.sql`
 
 Run all three SQL migration files in the Supabase SQL Editor in chronological order. The latest migration preserves existing account balances and inserts any missing default currency accounts. Existing accounts must be loaded from Supabase; the dashboard sidebar now shows their live balances instead of static currency badges.
+
+Run `202612260001_authenticated_table_grants.sql` after the table migrations if a signed-in query reports `permission denied for table accounts` or another application table. PostgreSQL table grants are required in addition to RLS; grants permit table operations while RLS continues to limit rows to the authenticated user.
 
 ### RPC functions
 
@@ -243,3 +247,10 @@ Financial balance mutations must use the atomic `transfer_funds` RPC with `FOR U
 - Accounts screen now surfaces Supabase auth/query errors and distinguishes query failures from a successful empty result; it also warns when USD/AED/ALL defaults are missing and offers reload.
 - Updated Accounts UI diagnostics: Supabase fetch/auth errors now display their message; empty results and missing default currencies have separate guidance and reload actions.
 - Added and committed the shared Toast component required by Accounts and Transactions client pages; its absence caused the Vercel module-resolution failure.
+
+### 2026-12-25 (follow-up)
+
+- Deferred authenticated dashboard layout Supabase auth/database work until an incoming request using Next.js `connection()`, avoiding prerender-time `Date.now()` errors.
+- Added `202612260001_authenticated_table_grants.sql` to grant authenticated role table privileges required for RLS-governed CRUD; this resolves `permission denied for table accounts` while preserving row isolation policies.
+
+Run the grants migration after the schema migrations if account queries return `permission denied for table accounts`. PostgreSQL table grants are required in addition to RLS policies; grants enable access, while RLS still filters rows by `auth.uid()`.
